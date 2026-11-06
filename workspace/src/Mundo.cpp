@@ -14,6 +14,8 @@
 
 #include <fcntl.h> 
 #include <unistd.h>
+
+#include <sys/mman.h> // Funciones y constantes de mmap
 //////////////////////////////////////////////////////////////////////
 // Construction/Destruction
 //////////////////////////////////////////////////////////////////////
@@ -172,6 +174,17 @@ void CMundo::OnTimer(int value)
 		}
 	}
 
+	//Actualizamos los datos de la mem compartida
+	datos->esfera =esfera;
+	datos->raqueta1=jugador1;
+
+	//Ejecutamos la accion del bot
+	if (datos->accion ==1)
+		OnKeyboardDown('w',0,0); //subir
+	else if (datos->accion==-1)
+		OnKeyboardDown('s', 0, 0); //bajar
+	else if (datos->accion==0)
+             jugador1.velocidad.y = 0;
 
 }
 
@@ -222,4 +235,15 @@ void CMundo::Init()
 
 	//apertura de FIFO en Mundo
 	fd_tennis=open("FIFO", O_WRONLY); //al reves q en el logger, ya q alli se lee y aqui se escribe
+
+	//Proyeccion del fichero en memoria para el bot
+	int fd_bot;
+	fd_bot= open("datos.datos",O_RDWR|O_CREAT, 0666);
+
+	ftruncate(fd_bot, sizeof(DatosMemCompartida)); //damos al fichero tamaño necesario 
+
+	datos=(DatosMemCompartida*)mmap(NULL, sizeof(DatosMemCompartida), PROT_READ | PROT_WRITE, MAP_SHARED, fd_bot,0); //proyectamos y usamo un cast para convertir la dir q devuelve mmap en un puntero de tipo DatoMem
+	
+      //cerramos descriptor de fichero
+	close(fd_bot);
 }

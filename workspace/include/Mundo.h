@@ -14,6 +14,7 @@
 
 #include "Esfera.h"
 #include "Raqueta.h"
+#include "DatosMemCompartida.h" //incluimos nuevo fichero 
 
 class CMundo  
 {
@@ -28,7 +29,7 @@ public:
 	void OnDraw();	
 
 	int fd_tennis; //descriptor de tenis
-
+	DatosMemCompartida* datos; //puntero de datos compartidos
 	Esfera esfera;
 	std::vector<Plano> paredes;
 	Plano fondo_izq;
