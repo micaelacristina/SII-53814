@@ -22,12 +22,37 @@
 //////////////////////////////////////////////////////////////////////
 
 // funcion q ejecutara el hilo
+    /*
     void* hilo_comandos(void* d)
         {
            CMundoServidor* p = (CMundoServidor*) d;
              p->RecibeComandosJugador();
               return NULL;
           }
+      */
+    //adaptamos la funcion para que cada uno tenga su hilo
+    struct DatosHilo
+      {
+        CMundoServidor* mundo;
+        int indice;
+      };
+
+    void* hilo_comandos(void* d)
+      {
+        DatosHilo* datos = (DatosHilo*) d;
+
+        datos->mundo->RecibeComandosJugador(datos->indice);
+
+        delete datos;
+        return NULL;
+      }
+ //funcion del enunciado para la gestion de conexiones
+    void* hilo_conexiones(void* d)
+        {
+          CMundoServidor* p = (CMundoServidor*) d;
+            p->GestionaConexiones();
+             return NULL;
+        }
           
 CMundoServidor::CMundoServidor()
 {
@@ -39,8 +64,8 @@ CMundoServidor::~CMundoServidor()
 	//cerramos FIFO y completamos el cto
 	close (fd_tennis); 
 	// P4
-	close (fd_pos);
-	unlink ("FIFO_pos");
+	//close (fd_pos);
+	//unlink ("FIFO_pos");
 }
 
 void CMundoServidor::InitGL()
@@ -171,7 +196,7 @@ void CMundoServidor::OnTimer(int value)
 		write(fd_tennis,buffer, strlen(buffer)+1); // no ponemos 1024 pq no sabemos cuanto ocupa el buffer realmente, entonces usamos el strlen(buffer)
 
 		//Cuando J2 llega a 3 ptos se termina el programa
-		if (puntos2==3){
+		if (puntos2==5){
 		  exit(0);
 		}
 	}
@@ -189,7 +214,7 @@ void CMundoServidor::OnTimer(int value)
 		write(fd_tennis, buffer, strlen(buffer)+1); //añadimos el +1 para q no genere basura, y nos imprima el /0
 		//write(fd_tennis, buffer, 1024);
 		
-		if (puntos1==3){
+		if (puntos1==5){
 		  exit(0);
 		}
 	}
@@ -211,7 +236,15 @@ void CMundoServidor::OnTimer(int value)
               puntos1,
               puntos2);
 
-        write(fd_pos, cad, strlen(cad) + 1);
+        //write(fd_pos, cad, strlen(cad) + 1);
+        
+        //para una conexion
+       //conexion.Send(cad, strlen(cad)+1);
+       
+       for (int i = 0; i < conexiones.size(); i++)
+          {
+            conexiones[i].Send(cad, strlen(cad) + 1);
+          }   
 }
 
 void CMundoServidor::OnKeyboardDown(unsigned char key, int x, int y)
@@ -258,10 +291,10 @@ void CMundoServidor::Init()
 	jugador2.g=0;
 	jugador2.x1=6;jugador2.y1=-1;
 	jugador2.x2=6;jugador2.y2=1;
-          /*     
+              
 	//apertura de FIFO en Mundo
 	fd_tennis=open("FIFO", O_WRONLY); //al reves q en el logger, ya q alli se lee y aqui se escribe
-
+        /*
 	//Proyeccion del fichero en memoria para el bot
 	int fd_bot;
 	fd_bot= open("datos.datos",O_RDWR|O_CREAT, 0666);
@@ -273,31 +306,95 @@ void CMundoServidor::Init()
       //cerramos descriptor de fichero
 	close(fd_bot);
 	*/
-	
+	/*
       //P4-apertura de FIFO de cliente servidor
         mkfifo("FIFO_pos", 0666);
       //instruccion de enunciado, creacion de hilo
         fd_pos=open("FIFO_pos",O_WRONLY);
         pthread_create(&hid1, NULL, hilo_comandos, this);  
+        */
+        
+        //P5- Inicializar socket del servidor
+        char ip[] = "127.0.0.1";
+        int puerto =5000;
+        servidor.InitServer(ip, puerto);
+        
+        //espera a q se conecta un cliente, con solo un cliente
+        /*conexion= servidor.Accept();
+        char nombre [100]={};
+        conexion.Receive(nombre, sizeof(nombre)-1); //quita el valor \0
+        printf("Cliente conectado: %s\n", nombre);
+        pthread_create(&hid1, NULL, hilo_comandos, this);
+        */
+        
+        //para varios clientes generamos los hilos
+        pthread_create(&hid1, NULL, hilo_conexiones, this);
+        
         
 }
 
-void CMundoServidor::RecibeComandosJugador()
+void CMundoServidor::RecibeComandosJugador(int indice)
 {
-    fd_teclas = open("FIFO_teclas", O_RDONLY);
+    //fd_teclas = open("FIFO_teclas", O_RDONLY);
 
-{
+
      while (1) {
-            usleep(10);
+            
             char cad[100];
-            read(fd_teclas, cad, sizeof(cad));
+            //read(fd_teclas, cad, sizeof(cad));
+            
+            //una sola conexion
+            //conexion.Receive(cad, sizeof(cad)-1);
+            
+            //para varias conexiones
+            conexiones[indice].Receive(cad, sizeof(cad)-1);
             unsigned char key;
             sscanf(cad,"%c",&key);
+            /*
             if(key=='s')jugador1.velocidad.y=-4;
             if(key=='w')jugador1.velocidad.y=4;
             if(key=='l')jugador2.velocidad.y=-4;
             if(key=='o')jugador2.velocidad.y=4;
+            */
+            //para q cada servidor use sus teclas
+            if (indice == 0)
+              {
+                 if (key == 's') jugador1.velocidad.y = -4;
+                 if (key == 'w') jugador1.velocidad.y = 4;
+              }
+            else if (indice == 1)
+             {
+               if (key == 'l') jugador2.velocidad.y = -4;
+              if (key == 'o') jugador2.velocidad.y = 4;
+              }
       }
+    //close(fd_teclas);
 }
-    close(fd_teclas);
+
+void CMundoServidor::GestionaConexiones()
+{
+    while (1)  //mantiene el server esperando nuevas conexiones
+    {
+        Socket conexion = servidor.Accept();  //espera a q se conecte el cliente y devuelve socket
+
+        char nombre[100] = {};
+        conexion.Receive(nombre, sizeof(nombre) - 1); //recibe el nombre
+
+        conexiones.push_back(conexion);  //guarda el socket en el vector
+        nombres.push_back(nombre);       //guarda nombres en el vector
+
+        printf("Cliente conectado: %s\n", nombre);
+        
+        // Crear un hilo para este cliente
+        int indice = conexiones.size() - 1;  //2 clientes -1, indice 1, que seria el ultimo cliente
+
+        DatosHilo* datos = new DatosHilo; //creacion de datos hilo
+        datos->mundo = this;      //guarda objeto de mundoservidor y sabe en q server trabaja
+        datos->indice = indice;
+
+        pthread_t hilo; //creacion de hilo
+        pthread_create(&hilo, NULL, hilo_comandos, datos); //ejecutaa instruccion para ejecutar hilo_comandos
+        pthread_detach(hilo); //libera el hilo caundo acaba 
+    }
 }
+

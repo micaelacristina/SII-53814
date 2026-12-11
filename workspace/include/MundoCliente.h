@@ -6,6 +6,7 @@
 #define AFX_MUNDO_H__9510340A_3D75_485F_93DC_302A43B8039A__INCLUDED_
 
 #include <vector>
+#include <string>
 #include "Plano.h"
 
 #if _MSC_VER > 1000
@@ -15,6 +16,7 @@
 #include "Esfera.h"
 #include "Raqueta.h"
 #include "DatosMemCompartida.h" //incluimos nuevo fichero 
+#include "Socket.h"
 
 class CMundoCliente  
 {
@@ -31,6 +33,9 @@ public:
       //P4-añadimos descriptor de las posiciones q ccalculara, de teclas tb
         int fd_pos;
         int fd_teclas;
+        
+        //P5- socket del cliente
+        Socket conexion;
         
 	int fd_tennis; //descriptor de tenis
 	DatosMemCompartida* datos; //puntero de datos compartidos

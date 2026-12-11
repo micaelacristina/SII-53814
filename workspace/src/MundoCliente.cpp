@@ -30,9 +30,10 @@ CMundoCliente::~CMundoCliente()
 	//cerramos FIFO y completamos el cto
 	//close (fd_tennis); 
 	//P4
-	close(fd_pos);
+	/*close(fd_pos);
 	close(fd_teclas);
         unlink("FIFO_teclas");
+        */
 }
 
 void CMundoCliente::InitGL()
@@ -128,7 +129,8 @@ void CMundoCliente::OnTimer(int value)
 {
     char cad[200] = {};
 
-    read(fd_pos, cad, sizeof(cad) - 1);
+    //read(fd_pos, cad, sizeof(cad) - 1);
+    conexion.Receive(cad, sizeof(cad) - 1);
     
         sscanf(cad, "%f %f %f %f %f %f %f %f %f %f %d %d",
             &esfera.centro.x,
@@ -149,10 +151,12 @@ void CMundoCliente::OnTimer(int value)
         datos->raqueta1 = jugador1;
 
         // Enviamos la accion del bot al servidor
+        /*
         if (datos->accion == 1)
             OnKeyboardDown('w', 0, 0);
         else if (datos->accion == -1)
             OnKeyboardDown('s', 0, 0);
+          */
     //}
     
     
@@ -174,7 +178,8 @@ void CMundoCliente::OnKeyboardDown(unsigned char key, int x, int y)
 
     sprintf(cad, "%c", key);
 
-    write(fd_teclas, cad, strlen(cad) + 1);
+    //write(fd_teclas, cad, strlen(cad) + 1);
+    conexion.Send(cad, strlen(cad) + 1);
 }
 
 void CMundoCliente::Init()
@@ -223,10 +228,26 @@ void CMundoCliente::Init()
 	
       //cerramos descriptor de fichero
 	close(fd_bot);
-	
+	/*
       //P4-Abrimos la FIFO para recibir las pos del server
       //teclas se gestionan desde el cliente
         mkfifo("FIFO_teclas", 0666);
         fd_pos = open("FIFO_pos", O_RDONLY);
         fd_teclas = open("FIFO_teclas", O_WRONLY);	
+        */
+        
+        //P5-conexion con el server
+        
+        char ip[] = "127.0.0.1";
+        int puerto = 5000;
+
+        char nombre[100];
+
+        printf("Introduce tu nombre: ");
+        scanf("%s", nombre);
+
+        conexion.Connect(ip, puerto);
+
+        conexion.Send(nombre, strlen(nombre) + 1);
+        
 }

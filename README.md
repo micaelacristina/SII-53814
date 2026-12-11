@@ -11,3 +11,5 @@ Práctica 2: Generación del FIFO, mediante sus funciones básicas (unlink, mkfi
 Práctica 3: Implementación del bot así como del código para que la raqueta 1 juegue de forma autónoma. Para ello, usamos el mmap para proyectar datos compartidos entre tenis y bot.
 
 Práctoca 4: Se generan servidor y cliente para la comunicación de las posiciones y las teclas. Utilización de hilo y concurrencia.
+
+Práctica 5: Realización de concurrencia, en la que varios clientes se conectan al servidor para que, cada uno pueda manejar cada jugador
